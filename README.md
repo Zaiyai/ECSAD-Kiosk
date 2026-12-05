@@ -100,4 +100,27 @@ ECSAD Kiosk prioritizes speed and ease of access during a live event. To prevent
 - **Avoid Clearing Browser Data:** Panelist edit access relies on local browser storage/cookies; clearing site data removes edit permissions for submitted orders.
 - **No In-App Messaging or Cancellations:** There is no `Cancelled` status or chat feature; if an item runs out, kitchen staff will coordinate directly with the panelist.
 
+## Public Demo / Sandbox Roadmap
+
+To let GitHub visitors try out both the panelist ordering flow and the `/kitchen` dashboard safely without affecting live event data, follow these steps to set up a self-cleaning demo version:
+
+1. **Isolate the Demo Environment**
+   - Create a separate Supabase project (or a dedicated demo deployment on Vercel) so demo traffic never touches production/event data.
+   - Run the existing schema and migrations (`supabase/migrations/20261128000000_orders_storage.sql`) on the demo database.
+
+2. **Configure Demo Kitchen Credentials**
+   - Set `KITCHEN_STAFF_EMAIL` and `KITCHEN_STAFF_PASSCODE` in the demo deployment's environment variables to non-sensitive demo values (e.g., `demo@ecsad.local` / `demo1234`).
+   - Add a **Demo Credentials** section to `README.md` with the live demo URL and the `/kitchen` email and passcode so visitors can test the kitchen board.
+
+3. **Add Automatic Data Cleanup (Every Few Hours)**
+   - **Option A — Supabase `pg_cron` (Recommended):** Enable the `pg_cron` extension in your demo Supabase project and schedule a job (e.g., every 2–4 hours) to truncate/delete old rows from `order_items` and `orders` (for example, deleting orders older than 2 hours or resetting the tables).
+   - **Option B — Scheduled API Route / Cron Job:** Create a protected cleanup endpoint (e.g., `POST /api/cron/cleanup`) that deletes expired orders using `SUPABASE_SERVICE_ROLE_KEY`, and trigger it every few hours via Vercel Cron Jobs or GitHub Actions.
+
+4. **Optional: Seed Sample Orders After Reset**
+   - After each cleanup, optionally insert 2–3 sample orders (*Reviewing*, *Preparing*, *Served*) so the `/kitchen` board looks active when a new visitor opens it.
+
+5. **Add Demo Guardrails**
+   - Display a subtle **"Demo Mode — Data resets every few hours"** banner in the UI so visitors know their orders are temporary.
+   - Add basic rate limiting (or max active orders cap) on order submission to prevent spam/abuse on the public endpoint.
+
 For architecture rules, settled design decisions, and implementation constraints, see [`CONTEXT.md`](CONTEXT.md).
